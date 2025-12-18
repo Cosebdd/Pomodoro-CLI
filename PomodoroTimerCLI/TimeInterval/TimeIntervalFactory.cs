@@ -10,13 +10,13 @@ internal class TimeIntervalFactory
     }
 
     public ITimeInterval CreatePomodoro(string title)
-        => new TimeInterval(_config.PomodoroTime, title, "🍅");
+        => new TimeInterval(_config.PomodoroTime, title, ":tomato:");
 
     public ITimeInterval CreateLongBreak()
-        => new TimeInterval(_config.PomodoroTime, "Long Break", "️☕");
+        => new TimeInterval(_config.LongRestTime, "Long Break", ":teacup_without_handle:");
 
     public ITimeInterval CreateShortBreak()
-        => new TimeInterval(_config.PomodoroTime, "Break", "🚶🏻‍♂️");
+        => new TimeInterval(_config.RestTime, "Break", ":person_walking:");
 
     private class TimeInterval(TimeSpan totalTime, string title, string postfix) : ITimeInterval
     {

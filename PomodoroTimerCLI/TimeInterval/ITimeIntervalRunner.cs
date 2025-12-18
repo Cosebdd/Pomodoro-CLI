@@ -4,7 +4,7 @@ namespace PomodoroTimerCLI;
 
 internal interface ITimeIntervalRunner
 {
-    Task RunAsync(Action<CountdownStatus>? callback = null, CancellationToken cancellationToken = default);
+    Task RunAsync(CancellationToken cancellationToken = default);
 
     void Reset();
     void Toggle();

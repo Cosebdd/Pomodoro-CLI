@@ -1,75 +1,83 @@
-﻿using PomodoroTimerCLI.Util;
+﻿using System.Collections.Concurrent;
+using System.Threading.Channels;
+using PomodoroTimerCLI.Util;
 using Spectre.Console;
 using Spectre.Console.Rendering;
 
 namespace PomodoroTimerCLI;
 
-internal sealed class StatusRenderer(ITimeInterval timeInterval) : IDisposable
+internal sealed class StatusRenderer(ChannelReader<RunnerStatus> updateChannelReader)
 {
-    private readonly SemaphoreSlim _statusSignal = new(0, int.MaxValue);
-
-    private CountdownStatus _lastStatus = new ();
-
     static StatusRenderer()
     {
         Console.OutputEncoding = System.Text.Encoding.UTF8;
     }
 
-    public Task Render(CancellationToken token)
+    public Task Render(CancellationToken cancellationToken)
     {
+        var iconColumn = new DynamicColumn<string>((s,_) => s);
+        var elapsedTimeColumn = new DynamicColumn<TimeSpan>((time, task)  => task.IsFinished ? $"[green]{time:mm\\:ss}[/]" : $"{time:mm\\:ss}");
+        var statusColumn = new DynamicColumn<string>((s,_) => s);
+
         return AnsiConsole
             .Progress()
             .AutoClear(false)
             .HideCompleted(false)
             .Columns(
                 new TaskDescriptionColumn(),
-                new PomodoroStateColumn(() => _lastStatus),
+                statusColumn,
                 new ProgressBarColumn(),
-                new PomodoroTimeLeftColumn(() => _lastStatus, timeInterval.Postfix))
+                iconColumn,
+                elapsedTimeColumn)
             .StartAsync(async ctx =>
             {
-                var task = ctx.AddTask(timeInterval.Title, maxValue: 1);
-                _lastStatus = new();
-                
+                RunnerStatus? status;
                 do
                 {
-                    await _statusSignal.WaitAsync(token);
-                    task.Value = _lastStatus.Percentage;
-                    task.IsIndeterminate = _lastStatus is { IsRunning: false, IsFinished: false };
-                } while (!_lastStatus.IsFinished);
+                    status = await updateChannelReader.ReadAsync(cancellationToken);
+                    if (status?.IntervalStatus == null)
+                        continue;
 
-                task.Description = $"[green]{timeInterval.Title}[/]";
+                    var task = ctx.AddTask(status.IntervalStatus.Interval.Title, maxValue: 1);
+                    iconColumn.UpdateValue(task.Id, status.IntervalStatus.Interval.Postfix);
+
+                    await RenderCurrentInterval(task, elapsedTimeColumn, statusColumn, cancellationToken);
+                } while (status is { IsCompleted: false });
             });
     }
 
-    public void OnStatus(CountdownStatus status)
+    private async Task RenderCurrentInterval(ProgressTask task, DynamicColumn<TimeSpan> elapsedTimeColumn, DynamicColumn<string> statusColumn, CancellationToken cancellationToken)
     {
-        _lastStatus = status;
-        _statusSignal.Release();
-    }
-
-    private class PomodoroStateColumn(Func<CountdownStatus> getStatus) : ProgressColumn
-    {
-        public override IRenderable Render(RenderOptions options, ProgressTask task, TimeSpan deltaTime)
+        RunnerStatus? status;
+        do
         {
-            var status = getStatus();
-            var text = status.IsFinished ? "✅ " : status.IsRunning ? "▶️" : "⏸️";
-            return new Markup(text);
-        }
+            status = await updateChannelReader.ReadAsync(cancellationToken);
+            if (status?.IntervalStatus == null)
+                continue;
+
+            elapsedTimeColumn.UpdateValue(task.Id, status.IntervalStatus.IsFinished ? status.IntervalStatus.Elapsed : status.IntervalStatus.Remaining);
+            statusColumn.UpdateValue(task.Id, status.IntervalStatus.IsFinished ? ":check_mark_button:" : status.IntervalStatus.IsRunning ? ":right_arrow: " : ":pause_button:");
+
+            var intervalStatus = status.IntervalStatus;
+            task.Value = intervalStatus.Percentage;
+            task.IsIndeterminate = intervalStatus is { IsRunning: false, IsFinished: false } ;
+        } while (status is { IntervalStatus.IsFinished: false });
+
+        task.Description = $"[green]{task.Description}[/]";
     }
 
-    private class PomodoroTimeLeftColumn(Func<CountdownStatus> getStatus, string postfix) : ProgressColumn
+    private class DynamicColumn<T>(Func<T, ProgressTask, string> formatFunction) : ProgressColumn where T : notnull
     {
-        public override IRenderable Render(RenderOptions options, ProgressTask task, TimeSpan deltaTime)
+        private readonly ConcurrentDictionary<int, T> _values = new ();
+
+        public override IRenderable Render(RenderOptions options, ProgressTask task, TimeSpan deltaTime) 
+            => _values.TryGetValue(task.Id, out var value) 
+                ? new Markup(formatFunction(value, task)) 
+                : new Markup(string.Empty);
+
+        public void UpdateValue(int id, T value)
         {
-            var status = getStatus();
-            var text = status.IsFinished ? $"{postfix} [green]{getStatus().Elapsed:mm\\:ss}[/]" : $"{postfix} {getStatus().Remaining:mm\\:ss}";
-            return new Markup(text);
+            _values[id] = value;
         }
-    }
-
-    public void Dispose()
-    {
-        _statusSignal.Dispose();
     }
 }

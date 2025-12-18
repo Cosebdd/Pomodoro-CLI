@@ -2,7 +2,7 @@
 
 namespace PomodoroTimerCLI.Util;
 
-public class ConcurrentCountdownTimer(ITimeInterval timeInterval)
+internal class ConcurrentCountdownTimer(TimeSpan totalTime)
 {
     private readonly Lock _lock = new();
 
@@ -43,18 +43,16 @@ public class ConcurrentCountdownTimer(ITimeInterval timeInterval)
             _stopwatch.Stop();
     }
 
-    public CountdownStatus Status
+    public CountdownTimerStatus Status
     {
         get
         {
             lock (_lock)
             {
-                var totalTime = timeInterval.TotalTime;
                 var elapsed = GetElapsedTime();
                 var isFinished = elapsed >= totalTime;
                 elapsed = isFinished ? totalTime : elapsed;
-                return new CountdownStatus(elapsed, totalTime - elapsed, _stopwatch.IsRunning,
-                    totalTime == TimeSpan.Zero ? 0 : elapsed / totalTime, isFinished);
+                return new CountdownTimerStatus(elapsed, totalTime - elapsed, _stopwatch.IsRunning, isFinished);
             }
         }
     }

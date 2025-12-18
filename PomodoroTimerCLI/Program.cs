@@ -1,4 +1,5 @@
-﻿using CommandLine;
+﻿using System.Threading.Channels;
+using CommandLine;
 using PomodoroTimerCLI.Util;
 using Spectre.Console;
 
@@ -17,19 +18,32 @@ internal static class Program
     public static async Task Main(string[] args)
     {
         var intervalFactory = new TimeIntervalFactory(new PomodoroConfig());
-        var pomodoro = intervalFactory.CreatePomodoro("Test pomodoro");
+        ICollection<ITimeInterval> pomodoros = [
+            intervalFactory.CreatePomodoro("Test pomodoro 1"),
+            intervalFactory.CreateShortBreak(),
+            intervalFactory.CreatePomodoro("Test pomodoro 2"),
+            intervalFactory.CreateShortBreak(),
+            intervalFactory.CreatePomodoro("Test pomodoro 3"),
+            intervalFactory.CreateShortBreak(),
+            intervalFactory.CreatePomodoro("Test pomodoro 4"),
+            intervalFactory.CreateLongBreak(),
+        ];
 
-        using var renderer = new StatusRenderer(pomodoro);
-        var runner = new TimeIntervalRunner(RefreshRate, pomodoro);
+        var updateChannel = Channel.CreateUnbounded<RunnerStatus>();
+
+        var runner = new TimeIntervalRunner(RefreshRate, updateChannel.Writer);
         var keyboardListener = new KeyboardListener(runner);
+        var renderer = new StatusRenderer(updateChannel.Reader);
 
         using var cts = new CancellationTokenSource();
 
+        runner.Enqueue(pomodoros);
+        
         var renderTask = renderer.Render(cts.Token);
-        var intervalTask = runner.RunAsync(renderer.OnStatus, cts.Token);
+        var intervalTask = runner.RunAsync(cts.Token);
 
         _ = keyboardListener.StartAsync(cts);
-        
+
         try
         {
             await Task.WhenAll(renderTask, intervalTask);
