@@ -2,21 +2,21 @@
 
 internal class TimeIntervalFactory
 {
-    private readonly PomodoroConfig _config;
+    private readonly TimeIntervalConfig _intervalConfig;
 
-    public TimeIntervalFactory(PomodoroConfig config)
+    public TimeIntervalFactory(TimeIntervalConfig intervalConfig)
     {
-        _config = config;
+        _intervalConfig = intervalConfig;
     }
 
     public ITimeInterval CreatePomodoro(string title)
-        => new TimeInterval(_config.PomodoroTime, title, ":tomato:");
+        => new TimeInterval(_intervalConfig.PomodoroTime, title, ":tomato:");
 
     public ITimeInterval CreateLongBreak()
-        => new TimeInterval(_config.LongRestTime, "Long Break", ":teacup_without_handle:");
+        => new TimeInterval(_intervalConfig.LongRestTime, "Long Break", ":teacup_without_handle:");
 
     public ITimeInterval CreateShortBreak()
-        => new TimeInterval(_config.RestTime, "Break", ":person_walking:");
+        => new TimeInterval(_intervalConfig.RestTime, "Break", ":person_walking:");
 
     private class TimeInterval(TimeSpan totalTime, string title, string postfix) : ITimeInterval
     {

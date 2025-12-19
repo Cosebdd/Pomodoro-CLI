@@ -61,7 +61,7 @@ internal class ConcurrentCountdownTimer(TimeSpan totalTime)
     {
         return
 #if DEBUG
-    _stopwatch.Elapsed * 200;
+    _stopwatch.Elapsed * Program.AppOptions.ElapsedMultiplier;
 #else
     _stopwatch.Elapsed;
 #endif

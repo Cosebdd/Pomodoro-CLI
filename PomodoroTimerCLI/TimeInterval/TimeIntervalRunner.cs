@@ -1,38 +1,30 @@
-﻿using System.Collections.Concurrent;
-using System.Diagnostics;
-using System.Threading.Channels;
+﻿using System.Threading.Channels;
 using PomodoroTimerCLI.Util;
-using PomodoroTimerCLI.Util.Extension;
 
 namespace PomodoroTimerCLI;
 
-internal sealed class TimeIntervalRunner(TimeSpan refreshRate, ChannelWriter<RunnerStatus> updateChannelWriter)
+internal sealed class TimeIntervalRunner(
+    TimeSpan refreshRate,
+    IEnumerable<ITimeInterval> timeIntervals,
+    ChannelWriter<RunnerStatus> updateChannelWriter)
     : ITimeIntervalRunner
 {
-    private readonly ConcurrentQueue<ITimeInterval> _queue = new();
-
     private ConcurrentCountdownTimer? _countdown;
-
-    public void Enqueue(IEnumerable<ITimeInterval> timeInterval)
-    {
-        timeInterval.ForEach(_queue.Enqueue);
-    }
 
     public async Task RunAsync(CancellationToken cancellationToken)
     {
-        while (_queue.TryDequeue(out var timeInterval))
+        foreach (var timeInterval in timeIntervals)
         {
             _countdown = new ConcurrentCountdownTimer(timeInterval.TotalTime);
-            _countdown.Start();
-            Debug.Print($"Started countdown");
+            if (Program.AppOptions.Autostart)
+                _countdown.Start();
             try
             {
                 do
                 {
                     var status = CreateRunnerStatus(_countdown.Status, timeInterval);
                     await updateChannelWriter.WriteAsync(status, cancellationToken);
-                    Debug.Print($"Sent status:  {status.IntervalStatus!.Elapsed} {status.IntervalStatus.IsFinished}");
-                    
+
                     await Task.Delay(refreshRate, cancellationToken);
                     if (status.IntervalStatus!.IsFinished)
                         break;
@@ -40,7 +32,6 @@ internal sealed class TimeIntervalRunner(TimeSpan refreshRate, ChannelWriter<Run
             }
             finally
             {
-                Debug.Print($"Stopped countdown");
                 _countdown.Stop();
             }
         }
@@ -76,7 +67,7 @@ internal sealed class TimeIntervalRunner(TimeSpan refreshRate, ChannelWriter<Run
                 countdownStatus.IsRunning, percentage, countdownStatus.IsFinished),
             false);
     }
-    
+
     private RunnerStatus CreateFinishedRunnerStatus()
     {
         return new RunnerStatus(null, true);

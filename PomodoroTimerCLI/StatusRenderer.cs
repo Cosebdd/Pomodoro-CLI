@@ -25,9 +25,9 @@ internal sealed class StatusRenderer(ChannelReader<RunnerStatus> updateChannelRe
             .HideCompleted(false)
             .Columns(
                 new TaskDescriptionColumn(),
-                statusColumn,
                 new ProgressBarColumn(),
                 iconColumn,
+                statusColumn,
                 elapsedTimeColumn)
             .StartAsync(async ctx =>
             {
@@ -64,8 +64,21 @@ internal sealed class StatusRenderer(ChannelReader<RunnerStatus> updateChannelRe
         } while (status is { IntervalStatus.IsFinished: false });
 
         task.Description = $"[green]{task.Description}[/]";
+        Console.Write("\a");
+        Blink(3);
     }
 
+    private void Blink(int times)
+    {
+        for (int i = 0; i < times; i++)
+        {
+            Thread.Sleep(300);
+            Console.Write("\u001b[?5h");
+            Thread.Sleep(300);
+            Console.Write("\u001b[?5l");
+        }
+    }
+    
     private class DynamicColumn<T>(Func<T, ProgressTask, string> formatFunction) : ProgressColumn where T : notnull
     {
         private readonly ConcurrentDictionary<int, T> _values = new ();
