@@ -23,6 +23,9 @@ public class Options
     [Option('a', "autostart", HelpText = "Auto-start the next pomodoro/break.", Default = false)]
     public bool Autostart { get; set; }
 
+    [Option('d', "history-dir", HelpText = "Directory where pomodoro history is stored", Default = "./")]
+    public string HistoryDir { get; set; } = null!;
+
 #if DEBUG
     [Option('e', "elapsed-multiplier", HelpText = "Time multiplier for testing.", Default = 200)]
     public int ElapsedMultiplier { get; set; }

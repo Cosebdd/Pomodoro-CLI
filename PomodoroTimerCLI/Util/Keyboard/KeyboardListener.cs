@@ -1,4 +1,6 @@
-﻿namespace PomodoroTimerCLI.Util;
+﻿using Spectre.Console;
+
+namespace PomodoroTimerCLI.Util;
 
 internal class KeyboardListener
 {
@@ -11,22 +13,36 @@ internal class KeyboardListener
 
     public Task StartAsync(CancellationTokenSource cts)
     {
-        return Task.Run(() =>
+        return Task.Run( async () =>
         {
-            using var _ = new CancelKeyBinding(cts.Cancel);
-            
-            while (!cts.Token.IsCancellationRequested)
+            try
             {
-                var key = Console.ReadKey(true);
+                using var _ = new CancelKeyBinding(cts.Cancel);
+            
+                while (!cts.Token.IsCancellationRequested)
+                {
+                    if (!Console.KeyAvailable)
+                    {
+                        await Task.Delay(50, cts.Token);
+                        continue;
+                    }
 
-                if (key.Key == ConsoleKey.R && key.Modifiers.HasFlag(ConsoleModifiers.Control))
-                {
-                    _runner.Reset();
+                    var key = Console.ReadKey(true);
+
+                    if (key.Key == ConsoleKey.R && key.Modifiers.HasFlag(ConsoleModifiers.Control))
+                    {
+                        await _runner.Reset();
+                    }
+                    else if (key.Key == ConsoleKey.Spacebar)
+                    {
+                        await _runner.Toggle();
+                    }
                 }
-                else if (key.Key == ConsoleKey.Spacebar)
-                {
-                    _runner.Toggle();
-                }
+            }
+            catch (OperationCanceledException) { }
+            catch (Exception e)
+            {
+                AnsiConsole.WriteException(e);
             }
         });
     }

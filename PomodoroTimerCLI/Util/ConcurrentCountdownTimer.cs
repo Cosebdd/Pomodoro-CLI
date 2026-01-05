@@ -20,7 +20,7 @@ internal class ConcurrentCountdownTimer(TimeSpan totalTime)
             _stopwatch.Restart();
     }
 
-    public void Toggle()
+    public bool Toggle()
     {
         lock (_lock)
         {
@@ -28,6 +28,8 @@ internal class ConcurrentCountdownTimer(TimeSpan totalTime)
                 _stopwatch.Start();
             else
                 _stopwatch.Stop();
+
+            return _stopwatch.IsRunning;
         }
     }
 

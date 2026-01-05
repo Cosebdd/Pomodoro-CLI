@@ -1,4 +1,5 @@
 ﻿using System.Threading.Channels;
+using PomodoroTimerCLI.History;
 using PomodoroTimerCLI.Util;
 
 namespace PomodoroTimerCLI;
@@ -6,23 +7,24 @@ namespace PomodoroTimerCLI;
 internal sealed class TimeIntervalRunner(
     TimeSpan refreshRate,
     IEnumerable<ITimeInterval> timeIntervals,
-    ChannelWriter<RunnerStatus> updateChannelWriter)
+    ChannelWriter<RunnerStatus> updateChannelWriter,
+    IEventReporter eventReporter)
     : ITimeIntervalRunner
 {
-    private ConcurrentCountdownTimer? _countdown;
+    private (ConcurrentCountdownTimer timer, ITimeInterval interval) _countdown;
 
     public async Task RunAsync(CancellationToken cancellationToken)
     {
         foreach (var timeInterval in timeIntervals)
         {
-            _countdown = new ConcurrentCountdownTimer(timeInterval.TotalTime);
+            _countdown = (new ConcurrentCountdownTimer(timeInterval.TotalTime), timeInterval);
             if (Program.AppOptions.Autostart)
-                _countdown.Start();
+                await Start();
             try
             {
                 do
                 {
-                    var status = CreateRunnerStatus(_countdown.Status, timeInterval);
+                    var status = CreateRunnerStatus(_countdown.timer.Status, timeInterval);
                     await updateChannelWriter.WriteAsync(status, cancellationToken);
 
                     await Task.Delay(refreshRate, cancellationToken);
@@ -30,33 +32,57 @@ internal sealed class TimeIntervalRunner(
                         break;
                 } while (true);
             }
+            catch (OperationCanceledException)
+            {
+                await eventReporter.ReportCancel(timeInterval.TotalTime, timeInterval.Title, timeInterval.Type);
+                throw;
+            }
+            catch
+            {
+                await eventReporter.ReportCrash(timeInterval.TotalTime, timeInterval.Title, timeInterval.Type);
+                throw;
+            }
             finally
             {
-                _countdown.Stop();
+                _countdown.timer.Stop();
             }
+
+            await eventReporter.ReportFinish(timeInterval.TotalTime, timeInterval.Title, timeInterval.Type);
+            
         }
 
         await updateChannelWriter.WriteAsync(CreateFinishedRunnerStatus(), cancellationToken);
     }
 
-    public void Reset()
+    public async Task Reset()
     {
-        _countdown?.Reset();
+        if (_countdown == default) return;
+        _countdown.timer.Reset();
+        await eventReporter.ReportReset(_countdown.interval.TotalTime, _countdown.interval.Title, _countdown.interval.Type);
+
     }
 
-    public void Toggle()
+    public async Task<bool> Toggle()
     {
-        _countdown?.Toggle();
+        if (_countdown == default) return false;
+        var isRunning = _countdown.timer.Toggle();
+        Func<TimeSpan, string, TimeIntervalType, Task> report = isRunning ? eventReporter.ReportStart : eventReporter.ReportStop;
+        await report(_countdown.interval.TotalTime, _countdown.interval.Title, _countdown.interval.Type);
+        return isRunning;
     }
 
-    public void Pause()
+    public async Task Pause()
     {
-        _countdown?.Stop();
+        if (_countdown == default) return;
+        _countdown.timer.Stop();
+        await eventReporter.ReportStop(_countdown.interval.TotalTime, _countdown.interval.Title, _countdown.interval.Type);
     }
 
-    public void Resume()
+    public async Task Start()
     {
-        _countdown?.Start();
+        if (_countdown == default) return;
+        _countdown.timer.Start();
+        await eventReporter.ReportStart(_countdown.interval.TotalTime, _countdown.interval.Title, _countdown.interval.Type);
     }
 
     private RunnerStatus CreateRunnerStatus(CountdownTimerStatus countdownStatus, ITimeInterval timeInterval)

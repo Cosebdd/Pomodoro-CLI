@@ -6,8 +6,8 @@ internal interface ITimeIntervalRunner
 {
     Task RunAsync(CancellationToken cancellationToken = default);
 
-    void Reset();
-    void Toggle();
-    void Pause();
-    void Resume();
+    Task Reset();
+    Task<bool> Toggle();
+    Task Pause();
+    Task Start();
 }
