@@ -2,11 +2,6 @@ using System.Globalization;
 
 namespace PomodoroTimerCLI.History;
 
-internal interface IFilePathGenerator
-{
-    string GenerateEventFilePath();
-}
-
 internal class DateTimeFilePathGenerator : IFilePathGenerator
 {
     public string GenerateEventFilePath()
@@ -17,6 +12,6 @@ internal class DateTimeFilePathGenerator : IFilePathGenerator
 
         var guid = Guid.NewGuid().ToString("N"); 
 
-        return $"{timestamp}_{guid}";
+        return $"{timestamp}_{guid}.ndjson";
     }
 }

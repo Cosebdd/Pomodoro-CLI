@@ -10,16 +10,17 @@ internal class TimeIntervalFactory
     }
 
     public ITimeInterval CreatePomodoro(string title)
-        => new TimeInterval(_intervalConfig.PomodoroTime, title, ":tomato:", TimeIntervalType.Pomodoro);
+        => new TimeInterval(Guid.NewGuid(), _intervalConfig.PomodoroTime, title, TimeIntervalIcon.GetIcon(TimeIntervalType.Pomodoro), TimeIntervalType.Pomodoro);
 
     public ITimeInterval CreateLongBreak()
-        => new TimeInterval(_intervalConfig.LongRestTime, "Long Break", ":teacup_without_handle:", TimeIntervalType.LongBreak);
+        => new TimeInterval(Guid.NewGuid(), _intervalConfig.LongRestTime, "Long Break", TimeIntervalIcon.GetIcon(TimeIntervalType.LongBreak), TimeIntervalType.LongBreak);
 
     public ITimeInterval CreateShortBreak()
-        => new TimeInterval(_intervalConfig.RestTime, "Break", ":person_walking:", TimeIntervalType.ShortBreak);
+        => new TimeInterval(Guid.NewGuid(), _intervalConfig.RestTime, "Break", TimeIntervalIcon.GetIcon(TimeIntervalType.ShortBreak), TimeIntervalType.ShortBreak);
 
-    private class TimeInterval(TimeSpan totalTime, string title, string postfix, TimeIntervalType type) : ITimeInterval
+    private class TimeInterval(Guid id, TimeSpan totalTime, string title, string postfix, TimeIntervalType type) : ITimeInterval
     {
+        public Guid Id { get; } = id;
         public TimeSpan TotalTime { get; } = totalTime;
         public string Title { get; } = title;
         public string Postfix { get; } = postfix;

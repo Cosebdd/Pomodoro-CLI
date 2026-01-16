@@ -34,12 +34,12 @@ internal sealed class TimeIntervalRunner(
             }
             catch (OperationCanceledException)
             {
-                await eventReporter.ReportCancel(timeInterval.TotalTime, timeInterval.Title, timeInterval.Type);
+                await eventReporter.ReportCancel(timeInterval.Id, timeInterval.TotalTime, timeInterval.Title, timeInterval.Type);
                 throw;
             }
             catch
             {
-                await eventReporter.ReportCrash(timeInterval.TotalTime, timeInterval.Title, timeInterval.Type);
+                await eventReporter.ReportCrash(timeInterval.Id, timeInterval.TotalTime, timeInterval.Title, timeInterval.Type);
                 throw;
             }
             finally
@@ -47,7 +47,7 @@ internal sealed class TimeIntervalRunner(
                 _countdown.timer.Stop();
             }
 
-            await eventReporter.ReportFinish(timeInterval.TotalTime, timeInterval.Title, timeInterval.Type);
+            await eventReporter.ReportFinish(timeInterval.Id, timeInterval.TotalTime, timeInterval.Title, timeInterval.Type);
             
         }
 
@@ -58,7 +58,7 @@ internal sealed class TimeIntervalRunner(
     {
         if (_countdown == default) return;
         _countdown.timer.Reset();
-        await eventReporter.ReportReset(_countdown.interval.TotalTime, _countdown.interval.Title, _countdown.interval.Type);
+        await eventReporter.ReportReset(_countdown.interval.Id, _countdown.interval.TotalTime, _countdown.interval.Title, _countdown.interval.Type);
 
     }
 
@@ -66,8 +66,8 @@ internal sealed class TimeIntervalRunner(
     {
         if (_countdown == default) return false;
         var isRunning = _countdown.timer.Toggle();
-        Func<TimeSpan, string, TimeIntervalType, Task> report = isRunning ? eventReporter.ReportStart : eventReporter.ReportStop;
-        await report(_countdown.interval.TotalTime, _countdown.interval.Title, _countdown.interval.Type);
+        Func<Guid, TimeSpan, string, TimeIntervalType, Task> report = isRunning ? eventReporter.ReportStart : eventReporter.ReportStop;
+        await report(_countdown.interval.Id, _countdown.interval.TotalTime, _countdown.interval.Title, _countdown.interval.Type);
         return isRunning;
     }
 
@@ -75,14 +75,14 @@ internal sealed class TimeIntervalRunner(
     {
         if (_countdown == default) return;
         _countdown.timer.Stop();
-        await eventReporter.ReportStop(_countdown.interval.TotalTime, _countdown.interval.Title, _countdown.interval.Type);
+        await eventReporter.ReportStop(_countdown.interval.Id, _countdown.interval.TotalTime, _countdown.interval.Title, _countdown.interval.Type);
     }
 
     public async Task Start()
     {
         if (_countdown == default) return;
         _countdown.timer.Start();
-        await eventReporter.ReportStart(_countdown.interval.TotalTime, _countdown.interval.Title, _countdown.interval.Type);
+        await eventReporter.ReportStart(_countdown.interval.Id, _countdown.interval.TotalTime, _countdown.interval.Title, _countdown.interval.Type);
     }
 
     private RunnerStatus CreateRunnerStatus(CountdownTimerStatus countdownStatus, ITimeInterval timeInterval)

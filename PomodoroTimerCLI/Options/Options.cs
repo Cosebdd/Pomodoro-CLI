@@ -3,6 +3,7 @@ using CommandLine.Text;
 
 namespace PomodoroTimerCLI;
 
+[Verb("run", HelpText = "Run the pomodoro timer")]
 public class Options
 {
     [Value(0, MetaName = "name", HelpText = "Pomodoro name.", Default = "Pomodoro")]

@@ -8,11 +8,6 @@ namespace PomodoroTimerCLI;
 
 internal sealed class StatusRenderer(ChannelReader<RunnerStatus> updateChannelReader)
 {
-    static StatusRenderer()
-    {
-        Console.OutputEncoding = System.Text.Encoding.UTF8;
-    }
-
     public Task Render(CancellationToken cancellationToken)
     {
         var iconColumn = new DynamicColumn<string>((s,_) => s);
@@ -64,7 +59,7 @@ internal sealed class StatusRenderer(ChannelReader<RunnerStatus> updateChannelRe
         } while (status is { IntervalStatus.IsFinished: false });
 
         task.Description = $"[green]{task.Description}[/]";
-        Console.Write("\a");
+        Console.Beep();
         Blink(3);
     }
 

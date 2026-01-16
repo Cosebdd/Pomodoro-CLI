@@ -2,6 +2,7 @@ using System.Threading.Channels;
 using CommandLine;
 using CommandLine.Text;
 using PomodoroTimerCLI.History;
+using PomodoroTimerCLI.Model;
 using PomodoroTimerCLI.Util;
 using PomodoroTimerCLI.Util.Validation;
 using Spectre.Console;
@@ -15,10 +16,11 @@ internal static class Program
 
     public static async Task Main(string[] args)
     {
-        var parserResult = Parser.Default.ParseArguments<Options>(args);
-        await parserResult
-            .WithNotParsed(_ => DisplayHelp(parserResult))
-            .WithParsedAsync(Run);
+        Console.OutputEncoding = System.Text.Encoding.UTF8;
+        var parserResult = Parser.Default.ParseArguments<Options, ListOptions>(args);
+        parserResult.WithNotParsed(_ => DisplayHelp(parserResult));
+        await parserResult.WithParsedAsync<ListOptions>(List);
+        await parserResult.WithParsedAsync<Options>(Run);
     }
 
     private static async Task Run(Options options)
@@ -26,8 +28,9 @@ internal static class Program
         try
         {
             AppOptions = options;
-
             var updateChannel = Channel.CreateUnbounded<RunnerStatus>();
+
+            var session = new Session(Guid.NewGuid(), options.PomodoroName);
 
             var timeConfig = new TimeIntervalConfig(
                 TimeSpan.FromMinutes(options.PomodoroTime),
@@ -35,7 +38,7 @@ internal static class Program
                 TimeSpan.FromMinutes(options.LongRestTime));
 
             await using var eventReporter =
-                NdjsonFileEventReporter.Create(options.HistoryDir, new DateTimeFilePathGenerator());
+                NdjsonFileEventReporter.Create(options.HistoryDir, session, new DateTimeFilePathGenerator());
 
             var runner = new TimeIntervalRunner(RefreshRate,
                 TimeIntervalSequenceFactory.CreateTimeIntervalSequence(timeConfig), updateChannel.Writer,
@@ -49,7 +52,6 @@ internal static class Program
             var intervalTask = runner.RunAsync(cts.Token);
 
             _ = keyboardListener.StartAsync(cts);
-
 
             await Task.WhenAll(renderTask, intervalTask);
         }
@@ -69,7 +71,23 @@ internal static class Program
         }
     }
 
-    static void DisplayHelp(ParserResult<Options> result)
+    private static async Task List(ListOptions options)
+    {
+        try
+        {
+            using var cts = new CancellationTokenSource();
+
+            var history = await new HistoryReader(options.HistoryDir).ReadHistory(options.Count, cts.Token);
+            HistoryRenderer.Render(history);
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine(e);
+            throw;
+        }
+    }
+
+    static void DisplayHelp(ParserResult<object> result)
     {
         var helpText = HelpText.AutoBuild(result, h =>
             {
