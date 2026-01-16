@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using PomodoroTimerCLI.Model;
 
 namespace PomodoroTimerCLI.History;
 

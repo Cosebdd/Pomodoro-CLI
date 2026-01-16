@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using PomodoroTimerCLI.Model;
 
-namespace PomodoroTimerCLI.History;
+namespace PomodoroTimerCLI.Reporting;
 
 public interface IEventReporter
 {

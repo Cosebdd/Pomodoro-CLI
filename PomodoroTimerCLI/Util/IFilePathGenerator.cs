@@ -1,4 +1,4 @@
-namespace PomodoroTimerCLI.History;
+namespace PomodoroTimerCLI.Util;
 
 internal interface IFilePathGenerator
 {

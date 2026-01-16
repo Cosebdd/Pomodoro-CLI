@@ -1,4 +1,4 @@
-﻿namespace PomodoroTimerCLI.Util;
+﻿namespace PomodoroTimerCLI.Util.Keyboard;
 
 internal sealed class CancelKeyBinding : IDisposable
 {

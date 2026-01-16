@@ -1,8 +1,9 @@
 ﻿using System.Threading.Channels;
-using PomodoroTimerCLI.History;
+using PomodoroTimerCLI.Model;
+using PomodoroTimerCLI.Reporting;
 using PomodoroTimerCLI.Util;
 
-namespace PomodoroTimerCLI;
+namespace PomodoroTimerCLI.TimeInterval;
 
 internal sealed class TimeIntervalRunner(
     TimeSpan refreshRate,

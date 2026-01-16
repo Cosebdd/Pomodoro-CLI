@@ -1,3 +1,5 @@
+using PomodoroTimerCLI.Model;
+
 namespace PomodoroTimerCLI.Util.Extension;
 
 internal static class EnumerableExtension

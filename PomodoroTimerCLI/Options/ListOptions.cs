@@ -1,6 +1,6 @@
 using CommandLine;
 
-namespace PomodoroTimerCLI;
+namespace PomodoroTimerCLI.Options;
 
 [Verb("list", HelpText = "Lists pomodoros from a specified history directory")]
 public class ListOptions

@@ -1,9 +1,10 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using PomodoroTimerCLI.Model;
+using PomodoroTimerCLI.Util;
 using PomodoroTimerCLI.Util.Validation;
 
-namespace PomodoroTimerCLI.History;
+namespace PomodoroTimerCLI.Reporting;
 
 internal class NdjsonFileEventReporter : EventReporterBase, IAsyncDisposable
 {

@@ -3,7 +3,11 @@ using CommandLine;
 using CommandLine.Text;
 using PomodoroTimerCLI.History;
 using PomodoroTimerCLI.Model;
+using PomodoroTimerCLI.Options;
+using PomodoroTimerCLI.Reporting;
+using PomodoroTimerCLI.TimeInterval;
 using PomodoroTimerCLI.Util;
+using PomodoroTimerCLI.Util.Keyboard;
 using PomodoroTimerCLI.Util.Validation;
 using Spectre.Console;
 
@@ -12,18 +16,18 @@ namespace PomodoroTimerCLI;
 internal static class Program
 {
     private static readonly TimeSpan RefreshRate = TimeSpan.FromMilliseconds(50);
-    public static Options AppOptions { get; private set; } = null!;
+    public static Options.Options AppOptions { get; private set; } = null!;
 
     public static async Task Main(string[] args)
     {
         Console.OutputEncoding = System.Text.Encoding.UTF8;
-        var parserResult = Parser.Default.ParseArguments<Options, ListOptions>(args);
+        var parserResult = Parser.Default.ParseArguments<Options.Options, ListOptions>(args);
         parserResult.WithNotParsed(_ => DisplayHelp(parserResult));
         await parserResult.WithParsedAsync<ListOptions>(List);
-        await parserResult.WithParsedAsync<Options>(Run);
+        await parserResult.WithParsedAsync<Options.Options>(Run);
     }
 
-    private static async Task Run(Options options)
+    private static async Task Run(Options.Options options)
     {
         try
         {

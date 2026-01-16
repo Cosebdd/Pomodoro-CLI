@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace PomodoroTimerCLI.History;
+namespace PomodoroTimerCLI.Util;
 
 internal class DateTimeFilePathGenerator : IFilePathGenerator
 {

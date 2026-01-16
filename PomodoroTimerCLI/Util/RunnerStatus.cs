@@ -1,4 +1,6 @@
-﻿namespace PomodoroTimerCLI.Util;
+﻿using PomodoroTimerCLI.Model;
+
+namespace PomodoroTimerCLI.Util;
 
 internal record RunnerStatus(CurrentIntervalStatus? IntervalStatus, bool IsCompleted);
 

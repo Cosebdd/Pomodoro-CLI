@@ -1,7 +1,7 @@
 using CommandLine;
 using CommandLine.Text;
 
-namespace PomodoroTimerCLI;
+namespace PomodoroTimerCLI.Options;
 
 [Verb("run", HelpText = "Run the pomodoro timer")]
 public class Options

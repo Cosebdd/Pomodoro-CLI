@@ -1,6 +1,7 @@
-﻿using Spectre.Console;
+﻿using PomodoroTimerCLI.TimeInterval;
+using Spectre.Console;
 
-namespace PomodoroTimerCLI.Util;
+namespace PomodoroTimerCLI.Util.Keyboard;
 
 internal class KeyboardListener
 {

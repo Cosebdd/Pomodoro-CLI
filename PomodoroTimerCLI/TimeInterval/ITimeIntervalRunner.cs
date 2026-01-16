@@ -1,6 +1,4 @@
-﻿using PomodoroTimerCLI.Util;
-
-namespace PomodoroTimerCLI;
+﻿namespace PomodoroTimerCLI.TimeInterval;
 
 internal interface ITimeIntervalRunner
 {

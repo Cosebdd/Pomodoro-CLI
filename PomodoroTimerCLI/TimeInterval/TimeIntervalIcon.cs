@@ -1,4 +1,6 @@
-namespace PomodoroTimerCLI;
+using PomodoroTimerCLI.Model;
+
+namespace PomodoroTimerCLI.TimeInterval;
 
 internal static class TimeIntervalIcon
 {

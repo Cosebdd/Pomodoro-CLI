@@ -1,4 +1,4 @@
-namespace PomodoroTimerCLI;
+namespace PomodoroTimerCLI.Model;
 
 public enum TimeIntervalType
 {

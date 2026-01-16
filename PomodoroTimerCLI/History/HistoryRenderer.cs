@@ -1,3 +1,4 @@
+using PomodoroTimerCLI.TimeInterval;
 using Spectre.Console;
 
 namespace PomodoroTimerCLI.History;
